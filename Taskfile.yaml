@@ -1,0 +1,32 @@
+version: '3'
+
+dotenv:
+- '.env'
+
+tasks:
+  set-project:
+    cmds:
+    - gcloud config set core/project "${TF_VAR_project_id}"
+
+  format:
+    cmds:
+    - terraform fmt --recursive
+
+  init:
+    cmds:
+    - terraform init
+
+  plan:
+    cmds:
+    - task: init
+    - terraform plan --out .tfplan
+
+  destroy:
+    cmds:
+    - terraform plan --destroy --out .tfplan
+
+  apply:
+    cmds:
+    - task: format
+    - terraform apply .tfplan
+

@@ -1,0 +1,9 @@
+.env
+.envrc
+.terraform*
+.tfplan
+compute/files/user-data.bu
+compute/files/user-data.ign
+terraform.tfstate*
+terraform.tfvars
+

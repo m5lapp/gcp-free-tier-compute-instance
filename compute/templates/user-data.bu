@@ -1,0 +1,64 @@
+variant: fcos
+
+version: 1.6.0
+
+passwd:
+
+  %{~ if length(os_groups) > 0 ~}
+  groups:
+  %{~ for group in os_groups ~}
+  - name: ${group.name}
+    system: ${group.is_system_group}
+  %{~ endfor ~}
+  %{~ endif ~}
+
+  %{~ if length(os_users) > 0 ~}
+  users:
+  %{~ for user in os_users ~}
+  - name: ${user.name}
+    %{~ if length(user.groups) > 0 ~}
+    groups: ${jsonencode(user.groups)}
+    %{~ endif ~}
+    %{~ if user.ssh_authorized_key != "" ~}
+    ssh_authorized_keys:
+    - ${user.ssh_authorized_key}
+    %{~ endif ~}
+  %{~ endfor ~}
+  %{~ endif ~}
+
+storage:
+  files:
+
+  # Configure the hostname.
+  - path: /etc/hostname
+    contents:
+      inline: ${hostname}
+    mode: 0644
+    overwrite: true
+
+  # Configure automatic updates.
+  - path: /etc/zincati/config.d/51-rollout-wariness.toml
+    contents:
+      inline: |
+        [identity]
+        rollout_wariness = 0.9
+  - path: /etc/zincati/config.d/55-updates-strategy.toml
+    contents:
+      inline: |
+        [updates]
+        strategy = "periodic"
+
+        [[updates.periodic.window]]
+        days = [ "Mon" ]
+        start_time = "03:00"
+        length_minutes = 60
+
+  # Activate systemd linger to allow user processes to run after they log out.
+  %{~ for user in os_users ~}
+  %{~ if user.activate_linger ~}
+  - path: /var/lib/systemd/linger/${user.name}
+    contents:
+      inline: ""
+  %{~ endif ~}
+  %{~ endfor ~}
+
